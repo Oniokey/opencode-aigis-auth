@@ -1,0 +1,113 @@
+{
+  "currency": "CNY",
+  "asOf": "2026-12-16T00:00:00.000Z",
+  "identity": {
+    "keyId": 2,
+    "keyName": "测试设备"
+  },
+  "balance": {
+    "remainingMicro": "10000000",
+    "soonestExpiry": {
+      "expiresAt": "2026-12-17T00:00:00.000Z",
+      "remainingMicro": "10000000"
+    }
+  },
+  "plans": [
+    {
+      "name": "高优先级",
+      "quotaDisplay": "percent",
+      "overflow": "block",
+      "startsAt": "2026-12-01T00:00:00.000Z",
+      "endsAt": null,
+      "coversAllVisibleModels": false,
+      "allowedModels": [
+        "dev/a"
+      ],
+      "periods": [
+        {
+          "period": "5h",
+          "limits": {
+            "budget_micro": null
+          },
+          "used": {
+            "requests": 0,
+            "tokens": 0,
+            "sharesUsed": {},
+            "budgetUsedMicro": null
+          },
+          "budgetUsedPct": 0,
+          "windowStart": null,
+          "windowEnd": null
+        },
+        {
+          "period": "monthly",
+          "limits": {
+            "requests": 2
+          },
+          "used": {
+            "requests": 1,
+            "tokens": 20,
+            "sharesUsed": {},
+            "budgetUsedMicro": null
+          },
+          "budgetUsedPct": null,
+          "windowStart": "2026-11-30T16:00:00.000Z",
+          "windowEnd": "2026-12-31T16:00:00.000Z"
+        }
+      ]
+    }
+  ],
+  "plan": {
+    "name": "高优先级",
+    "quotaDisplay": "percent",
+    "overflow": "block",
+    "startsAt": "2026-12-01T00:00:00.000Z",
+    "endsAt": null,
+    "coversAllVisibleModels": false,
+    "allowedModels": [
+      "dev/a"
+    ],
+    "periods": [
+      {
+        "period": "5h",
+        "limits": {
+          "budget_micro": null
+        },
+        "used": {
+          "requests": 0,
+          "tokens": 0,
+          "sharesUsed": {},
+          "budgetUsedMicro": null
+        },
+        "budgetUsedPct": 0,
+        "windowStart": null,
+        "windowEnd": null
+      },
+      {
+        "period": "monthly",
+        "limits": {
+          "requests": 2
+        },
+        "used": {
+          "requests": 1,
+          "tokens": 20,
+          "sharesUsed": {},
+          "budgetUsedMicro": null
+        },
+        "budgetUsedPct": null,
+        "windowStart": "2026-11-30T16:00:00.000Z",
+        "windowEnd": "2026-12-31T16:00:00.000Z"
+      }
+    ]
+  },
+  "availability": [
+    {
+      "model": "dev/a",
+      "state": "temporary"
+    },
+    {
+      "model": "dev/b",
+      "state": "temporary"
+    }
+  ]
+}

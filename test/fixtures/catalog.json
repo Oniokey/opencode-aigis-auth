@@ -1,0 +1,48 @@
+{
+  "object": "aigis.model_catalog",
+  "models": [
+    {
+      "id": "kimi-k2",
+      "displayName": "Kimi K2",
+      "family": "kimi",
+      "nativeProtocols": [
+        "openai_chat"
+      ],
+      "protocols": [
+        "openai_chat",
+        "openai_responses"
+      ],
+      "serviceTiers": [
+        "flex"
+      ],
+      "meta": {
+        "contextSize": 128000,
+        "outputSize": 8192,
+        "toolCall": true,
+        "reasoning": true,
+        "temperature": false,
+        "attachment": false,
+        "inputModalities": [
+          "text"
+        ],
+        "outputModalities": [
+          "text"
+        ],
+        "supportEfforts": [
+          "low",
+          "high"
+        ],
+        "defaultEffort": "high"
+      }
+    },
+    {
+      "id": "no-route-model",
+      "displayName": "no-route-model",
+      "family": null,
+      "nativeProtocols": [],
+      "protocols": [],
+      "serviceTiers": [],
+      "meta": null
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "name": "opencode-aigis-auth",
+  "version": "0.1.1",
+  "description": "神盾 Aigis for Magpie and OpenCode. Discover models, check balances and track plan usage.",
+  "author": "onevent",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Oniokey/opencode-aigis-auth.git"
+  },
+  "homepage": "https://github.com/Oniokey/opencode-aigis-auth#readme",
+  "bugs": {
+    "url": "https://github.com/Oniokey/opencode-aigis-auth/issues"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "magpie",
+    "magpie-plugin",
+    "aigis",
+    "provider",
+    "auth",
+    "quota"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "magpie": {
+    "name": "神盾 Aigis",
+    "summary": {
+      "zh": "用网关 Key 发现可用模型，在 Magpie 查看共享余额、套餐用量和划拨到期提醒。",
+      "en": "Discover models with your Aigis API key. Track shared balance, plan usage and upcoming expirations in Magpie."
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgOTYgOTYiPjxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSI4OCIgaGVpZ2h0PSI4OCIgcng9IjIzIiBmaWxsPSIjMTMxMzE2Ii8+PHBhdGggZmlsbD0iI2ZmNTAyMiIgZD0iTTI0IDcyLjc1VjQzYTI0IDI0IDAgMCAxIDQ4IDB2NWExMiAxMiAwIDAgMC0yNCAwdjExWiIgLz48cGF0aCBmaWxsPSIjZmZmMmQ4IiBkPSJNNDggNTloMjRMNDQgNzVIMjBaIiAvPjwvc3ZnPg=="
+  },
+  "scripts": {
+    "lint": "eslint src test",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@opencode-ai/plugin": "1.19.6",
+    "@opencode-ai/sdk": "1.19.6",
+    "@opencode/plugin": "2.2.5",
+    "@types/node": "26.6.11",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}
