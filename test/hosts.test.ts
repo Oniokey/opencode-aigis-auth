@@ -74,7 +74,7 @@ test('登录时额度服务暂不可用，缺 keyId 的两个账号仍隔离协�
   const second = { ...first, key: 'another-fake-key' };
   let legacy = false;
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
-    if (url.endsWith('/v1/quota')) return Response.json(sample);
+    if (url.endsWith('/v1/quota?include=reset_cards')) return Response.json(sample);
     if (url.endsWith('/v1/models')) return Response.json({ data: [{ id: 'dev/a' }] });
     if (legacy) return new Response(null, { status: 404 });
     const protocol = new Headers(init.headers).get('authorization') === 'Bearer ' + first.key

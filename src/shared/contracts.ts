@@ -1,4 +1,4 @@
-/** 独立包的只读契约。test/fixtures 同时由 Aigis HTTP 测试校验。 */
+/** 独立包的网关契约。test/fixtures 同时由 Aigis HTTP 测试校验。 */
 export interface Login {
   baseUrl: string;
   key: string;
@@ -53,12 +53,32 @@ export interface Period {
 
 export interface Plan {
   name: string;
+  startsAt?: string;
   quotaDisplay: 'amount' | 'percent';
   overflow: 'block' | 'balance';
   endsAt: string | null;
   coversAllVisibleModels: boolean;
   allowedModels: string[];
   periods: Period[];
+}
+
+export type ResetPeriod = '5h' | 'daily' | 'weekly' | 'monthly';
+
+export interface ResetCard {
+  cardId: number;
+  planIndex: number;
+  type: 'full' | 'window';
+  appliedPeriods: ResetPeriod[];
+  skippedPeriods: ResetPeriod[];
+  expiresAt: string | null;
+  canUse: boolean;
+  version?: string;
+}
+
+export interface ResetCards {
+  access: 'read' | 'use';
+  count: number;
+  items: ResetCard[];
 }
 
 export interface Quota {
@@ -70,6 +90,7 @@ export interface Quota {
     soonestExpiry: { expiresAt: string; remainingMicro: string } | null;
   };
   plans: Plan[];
+  resetCards?: ResetCards;
   availability: { model: string; state: 'plan' | 'balance' | 'temporary' | 'exhausted' }[];
 }
 

@@ -8,7 +8,9 @@ import { record } from './shared/contracts.js';
 export default {
   id: 'opencode-aigis-auth',
   async server(input: unknown): Promise<object> {
-    return record(input) && record(input.magpie) ? createMagpieHooks() : createOpenCodeV1Hooks();
+    return record(input) && record(input.magpie)
+      ? createMagpieHooks(input.magpie.cardActions === true)
+      : createOpenCodeV1Hooks();
   },
   async setup(ctx: unknown): Promise<() => void> {
     return setupOpenCodeV2(ctx as Plugin.Context);

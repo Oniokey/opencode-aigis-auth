@@ -8,6 +8,7 @@ import type { ApiAuth, Login, Quota } from '../shared/contracts.js';
 import { variants, type Model } from '../shared/protocols.js';
 import { inferenceFetch, normalizeBaseUrl, validateAddress } from '../shared/url.js';
 import { mapQuotaToUsage } from './windows.js';
+import { createCardAction, resetUsage } from './reset-cards.js';
 
 interface Options {
   signal?: AbortSignal;
@@ -97,7 +98,7 @@ async function authorize(inputs: Record<string, string>, options?: Options) {
   }
 }
 
-export function createMagpieHooks() {
+export function createMagpieHooks(cardActions = false) {
   // Magpie 按模型 ID 合并多账号。只有协议组合冲突时才分配独立的宿主名称。
   const catalogs = new Map<string, { models: Model[]; aliases: Map<string, string> }>();
   const pending = new Map<string, AbortController>();
@@ -116,6 +117,7 @@ export function createMagpieHooks() {
     auth: {
       provider: 'aigis',
       same: sameAccount,
+      ...(cardActions && { action: createCardAction() }),
       methods: [
         {
           type: 'api',
@@ -146,10 +148,13 @@ export function createMagpieHooks() {
         try {
           const auth = await getAuth();
           const login = loginOf(auth);
-          const quota = await readQuota(login, options?.signal);
+          const quota = await readQuota(login, options?.signal, true);
           const id = catalogKey(login, auth?.metadata?.keyId);
+          const usage = mapQuotaToUsage(quota, Date.now(), catalogs.get(id)?.aliases);
+          const cards = resetUsage(login, quota, cardActions, usage.windows);
           return {
-            ...mapQuotaToUsage(quota, Date.now(), catalogs.get(id)?.aliases),
+            ...usage,
+            ...cards,
             user: auth?.metadata?.email,
           };
         } catch (err) {

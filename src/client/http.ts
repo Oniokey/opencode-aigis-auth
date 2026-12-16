@@ -28,7 +28,7 @@ function message(status: number, code: string) {
 
 export async function getJson(
   login: Login,
-  path: '/v1/models' | '/v1/quota' | '/v1/agent-config/models',
+  path: '/v1/models' | '/v1/quota' | '/v1/quota?include=reset_cards' | '/v1/agent-config/models',
   signal?: AbortSignal,
 ): Promise<unknown> {
   const timeout = AbortSignal.timeout(8000);

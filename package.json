@@ -1,6 +1,6 @@
 {
   "name": "opencode-aigis-auth",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "神盾 Aigis for Magpie and OpenCode. Discover models, check balances and track plan usage.",
   "author": "onevent",
   "license": "Apache-2.0",
@@ -40,8 +40,8 @@
   "magpie": {
     "name": "神盾 Aigis",
     "summary": {
-      "zh": "用网关 Key 发现可用模型，在 Magpie 查看共享余额、套餐用量和划拨到期提醒。",
-      "en": "Discover models with your Aigis API key. Track shared balance, plan usage and upcoming expirations in Magpie."
+      "zh": "用网关 Key 发现可用模型，在 Magpie 查看余额、套餐用量和到期提醒，按授权使用额度重置卡。",
+      "en": "Discover Aigis models, track balances, plan usage and expirations, and use authorized reset cards in Magpie."
     },
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgOTYgOTYiPjxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSI4OCIgaGVpZ2h0PSI4OCIgcng9IjIzIiBmaWxsPSIjMTMxMzE2Ii8+PHBhdGggZmlsbD0iI2ZmNTAyMiIgZD0iTTI0IDcyLjc1VjQzYTI0IDI0IDAgMCAxIDQ4IDB2NWExMiAxMiAwIDAgMC0yNCAwdjExWiIgLz48cGF0aCBmaWxsPSIjZmZmMmQ4IiBkPSJNNDggNTloMjRMNDQgNzVIMjBaIiAvPjwvc3ZnPg=="
   },

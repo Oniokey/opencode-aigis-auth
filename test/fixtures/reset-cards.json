@@ -1,0 +1,26 @@
+{
+  "access": "use",
+  "count": 2,
+  "items": [
+    {
+      "cardId": 81,
+      "planIndex": 0,
+      "type": "window",
+      "appliedPeriods": ["5h"],
+      "skippedPeriods": ["daily"],
+      "expiresAt": "2026-12-18T10:00:00.000Z",
+      "canUse": true,
+      "version": "e31c6ae702b6ecfd5b8e6f9d22851b8d"
+    },
+    {
+      "cardId": 82,
+      "planIndex": 0,
+      "type": "full",
+      "appliedPeriods": ["5h", "monthly"],
+      "skippedPeriods": [],
+      "expiresAt": null,
+      "canUse": true,
+      "version": "7a8a78cdb29cb3250fb31018ec78600e"
+    }
+  ]
+}

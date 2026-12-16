@@ -15,6 +15,7 @@ export interface UsageWindow {
   balanceText?: string;
   runsOutAt?: string;
   runsOut?: number;
+  display?: string;
 }
 
 const labels = new Map([
@@ -73,6 +74,15 @@ function planWindows(plan: Plan, prefix: string, aliases: Map<string, string>): 
   return windows;
 }
 
+export function planNames(plans: Plan[]) {
+  const occurrences = new Map<string, number>();
+  return plans.map(({ name }) => {
+    const occurrence = (occurrences.get(name) ?? 0) + 1;
+    occurrences.set(name, occurrence);
+    return occurrence === 1 ? name : `${name} (${occurrence})`;
+  });
+}
+
 /** Magpie 对任一窗口的 credits 都会按整个账号处理。只让可无歧义表达的耗尽状态参与选路。 */
 export function mapQuotaToUsage(quota: Quota, now: number, aliases = new Map<string, string>()) {
   const { plans, availability, balance } = quota;
@@ -91,12 +101,9 @@ export function mapQuotaToUsage(quota: Quota, now: number, aliases = new Map<str
       aside: !fresh || !availability.every((a) => a.state === state),
     });
   }
-  const occurrences = new Map<string, number>();
-  for (const plan of plans) {
-    const occurrence = (occurrences.get(plan.name) ?? 0) + 1;
-    occurrences.set(plan.name, occurrence);
-    const label = occurrence === 1 ? plan.name : `${plan.name} (${occurrence})`;
-    windows.push(...planWindows(plan, single ? '' : label + ' · ', aliases));
+  const names = planNames(plans);
+  for (const [index, plan] of plans.entries()) {
+    windows.push(...planWindows(plan, single ? '' : names[index] + ' · ', aliases));
   }
   const only = windows[0];
   if (

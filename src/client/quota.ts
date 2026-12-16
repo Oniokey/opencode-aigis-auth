@@ -1,6 +1,7 @@
 import { record, strings, type Login, type Period, type Plan, type Quota } from '../shared/contracts.js';
 import { parseMicro } from '../shared/money.js';
 import { GatewayError, getJson } from './http.js';
+import { validResetCards } from './reset-cards.js';
 
 function timestamp(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
@@ -84,8 +85,9 @@ function isQuota(value: unknown): value is Quota {
   );
 }
 
-export async function readQuota(login: Login, signal?: AbortSignal): Promise<Quota> {
-  const data = await getJson(login, '/v1/quota', signal);
+export async function readQuota(login: Login, signal?: AbortSignal, includeCards = false): Promise<Quota> {
+  const data = await getJson(login, includeCards ? '/v1/quota?include=reset_cards' : '/v1/quota', signal);
   if (!isQuota(data)) throw new GatewayError('Aigis 额度响应格式无效');
+  if (!includeCards || !validResetCards(data.resetCards, data)) delete data.resetCards;
   return data;
 }
