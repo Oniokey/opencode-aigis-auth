@@ -2,7 +2,7 @@
 
 # 神盾 Aigis · Magpie & OpenCode
 
-神盾 Aigis 的 Magpie 与 OpenCode 插件。插件用网关 API Key 发现当前账号可用的模型。Magpie 还可展示 CNY 余额、套餐周期、Pace 和划拨到期提醒。
+神盾 Aigis 的 Magpie 与 OpenCode 插件。插件用网关 API Key 发现当前账号可用的模型。Magpie 还可展示 CNY 余额、套餐周期、Pace 和划拨到期提醒，并按授权使用额度重置卡。
 
 ## 接入
 
@@ -18,6 +18,18 @@ magpie plugin login aigis
 ```
 
 在提供商中选择「神盾 Aigis」，依次输入网关地址和 Key。用 `magpie quota aigis --json` 核对用量。Pace 需要有效的窗口起止时间。到期提醒需要在 Magpie 设置提前量，提示金额按先偿债后的净额估算。重叠套餐和多维限额供展示，实际准入由 Aigis 判断。Gemini 经 Magpie 的 CodeAssist 适配。
+
+#### Magpie 额度重置卡
+
+插件 0.2.0 配合 Aigis 2.39.0 起支持手动用卡。旧版网关可继续查询普通额度。
+
+1. 用账号登录 Aigis 门户，在「我的 Key → 编辑 → 额度重置卡」选择「仅查看」或「允许使用」。服务主体由管理员设置。新建、导入和重置 Key 后权限为「关闭」。
+2. 在 Magpie 的「用量」中刷新「神盾 Aigis」。卡片会显示张数及最近到期时间。Key 仅覆盖套餐在分组内的部分模型时，只能查看该套餐的卡。
+3. 按卡号、套餐和周期选择操作，确认后立即重置。完全重置会清零全部有效周期，窗口卡只影响确认框列出的周期。5 小时窗口从使用时刻重新计时。结果由该订阅的所有 Key 共享，操作无法撤回。
+
+命令行用 `magpie quota action aigis` 列出操作，再执行 `magpie quota action aigis <操作ID>`。多账号时把 `aigis` 换成 `aigis/<账号或别名>`。持有授权 Key 的程序可直接核销，CLI 的 `--yes` 也会跳过确认。Magpie 的 `--card` 选项仅供 Codex 使用。
+
+超过 4 张卡时，卡片提供最多 3 个快捷操作和「更多重置卡」指引。其余卡可在「钱包 → 额度重置卡」按编号使用。卡片变更后请刷新再选，遇到结果待确认时先核对用量和卡片状态。
 
 ### OpenCode 2.2.5
 
@@ -60,6 +72,12 @@ This package discovers the models available to your Aigis API key. Use a gateway
 - **Magpie**. Install with `magpie plugin add opencode-aigis-auth` or point the command at a local build directory. Run `magpie plugin login aigis` and enter the gateway URL and key. Check `magpie quota aigis --json`. Enable reminders in Magpie to receive expiry notifications. The expiring amount accounts for outstanding debt. Aigis makes the final admission decision. Gemini goes through Magpie's CodeAssist adapter.
 - **OpenCode 2.2.5**. Use the `plugins` example above. Run `opencode auth login aigis` and `opencode models`. For a local build, specify the absolute plugin directory.
 - **OpenCode 1.19.6**. Use the `plugin` and `provider` example above. Set `AIG_BASE_URL` and `AIG_API_KEY` for discovery at startup, then run `opencode models aigis`. Interactive login alone requires preconfigured models. On older gateways, use the static OpenCode configuration from the Aigis portal.
+
+### Reset cards in Magpie
+
+Plugin 0.2.0 and Aigis 2.39.0 support manual resets. Sign in to the Aigis portal and edit the key to grant read or use access. Newly created, imported and rotated keys start with this permission off. A key needs access to all of the plan's models in its group to spend a card. A reset affects every key sharing the subscription.
+
+Refresh Usage, choose a card by number, and check its plan and periods before confirming. The CLI lists actions with `magpie quota action aigis`. Run `magpie quota action aigis <action-id>` to select one. A client with use access can spend a card directly. If the result is uncertain, check Usage and the portal wallet before taking further action.
 
 ### Troubleshooting
 
