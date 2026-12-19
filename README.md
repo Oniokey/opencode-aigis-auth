@@ -19,6 +19,12 @@ magpie plugin login aigis
 
 在提供商中选择「神盾 Aigis」，依次输入网关地址和 Key。用 `magpie quota aigis --json` 核对用量。Pace 需要有效的窗口起止时间。到期提醒需要在 Magpie 设置提前量，提示金额按先偿债后的净额估算。重叠套餐和多维限额供展示，实际准入由 Aigis 判断。Gemini 经 Magpie 的 CodeAssist 适配。
 
+#### Codex 和 T3 Code 的思考模式
+
+GPT-6.3 Astra 以原生 Responses 为主协议、启用推理且支持 `xhigh` 和 `max` 时，插件为 Magpie 补充 Ultra 和 Persistent（持续）。刷新后运行 `magpie model spec aigis/gpt-6.3-astra` 查看档位，再刷新 T3 Code 的 Codex 模型目录。
+
+Ultra 由 Codex 选择多智能体工作方式。在 Codex 0.179.0 中，官方目录的 `multi_agent_reasoning_effort` 为 `xhigh`，Magpie 生成目录时从运行 Magpie 的电脑上读取 Codex 模型缓存。缓存缺少该模型时，Codex 会以 `max` 发送 Ultra 请求。可用 `codex debug models --bundled` 对照官方目录。Persistent 由 Codex 发送 `disabled` 并附加持续模式指令和时间预算。
+
 #### Magpie 额度重置卡
 
 插件 0.2.0 配合 Aigis 2.39.0 起支持手动用卡。旧版网关可继续查询普通额度。
