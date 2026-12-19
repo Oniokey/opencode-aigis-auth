@@ -30,6 +30,7 @@ export function parseCatalog(data: unknown): Model[] {
       id: item.id,
       primary,
       also: rest.map((p) => p.npm),
+      nativeProtocols: strings(item.nativeProtocols) ? item.nativeProtocols : [],
       protocols: item.protocols,
       displayName: typeof item.displayName === 'string' ? item.displayName : item.id,
       family: typeof item.family === 'string' ? item.family : null,

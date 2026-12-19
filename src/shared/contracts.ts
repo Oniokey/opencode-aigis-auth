@@ -27,6 +27,7 @@ export interface CatalogModel {
   id: string;
   displayName: string;
   family: string | null;
+  nativeProtocols: string[];
   protocols: string[];
   serviceTiers: string[];
   meta: ModelMeta | null;

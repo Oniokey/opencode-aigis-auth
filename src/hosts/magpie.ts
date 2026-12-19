@@ -25,8 +25,21 @@ function kinds(list: string[] = ['text']) {
   };
 }
 
+/** 仅对照过 Codex 0.179.0 的 Astra。要求原生 Responses 和完整的高档位，避免给转换路径或受限目录补档。 */
+function supportsCodexModes(model: Model) {
+  return (
+    model.id === 'gpt-6.3-astra' &&
+    model.primary.native === 'openai/responses' &&
+    model.nativeProtocols.includes('openai_responses') &&
+    model.meta?.reasoning === true &&
+    model.meta.supportEfforts.includes('xhigh') &&
+    model.meta.supportEfforts.includes('max')
+  );
+}
+
 function magpieModel(model: Model, login: Login, id: string) {
   const { meta, primary } = model;
+  const fixed = variants(model);
   const entry: LegacyModel = {
     id,
     providerID: 'aigis',
@@ -48,7 +61,8 @@ function magpieModel(model: Model, login: Login, id: string) {
       input: kinds(meta?.inputModalities),
       output: kinds(meta?.outputModalities),
     },
-    variants: variants(model),
+    // Magpie 只读取键名。模式由 Codex 解释，不能作为 SDK 的固定 reasoningEffort 发送。
+    variants: supportsCodexModes(model) ? { ...fixed, ultra: {}, persistent: {} } : fixed,
   };
   return {
     ...entry,
@@ -103,7 +117,7 @@ export function createMagpieHooks(cardActions = false) {
   const catalogs = new Map<string, { models: Model[]; aliases: Map<string, string> }>();
   const pending = new Map<string, AbortController>();
   const signature = (model: Model) =>
-    JSON.stringify([model.id, model.primary.npm, model.also, model.serviceTiers, model.meta]);
+    JSON.stringify([model.id, model.primary.npm, model.also, supportsCodexModes(model), model.serviceTiers, model.meta]);
   return {
     async config(config: { provider?: Record<string, unknown> }) {
       config.provider ??= {};

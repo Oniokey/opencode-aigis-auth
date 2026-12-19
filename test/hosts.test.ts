@@ -68,6 +68,42 @@ test('协议和元数据缺失、重复 ID、未知协议及跨账号同名冲�
   assert.deepEqual(await hooks.provider.models({}, { auth }), {});
 });
 
+test('Magpie 为原生 Responses 的 GPT-6.3 Astra 补齐 Codex 模式，OpenCode 只收到固定档位', async (t) => {
+  const fixed = ['low', 'medium', 'high', 'xhigh', 'max'];
+  const astra = {
+    ...catalog.models[0]!,
+    id: 'gpt-6.3-astra',
+    protocols: ['openai_responses'],
+    nativeProtocols: ['openai_responses'],
+    meta: { ...catalog.models[0]!.meta!, supportEfforts: fixed },
+  };
+  const luna = { ...astra, id: 'gpt-6-luna' };
+  const data = { ...catalog, models: [astra, luna] };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data));
+  const hooks = createMagpieHooks();
+  const models = await hooks.provider.models({}, { auth });
+  const modes = models[astra.id]!.variants!;
+  assert.deepEqual(Object.keys(modes), [...fixed, 'ultra', 'persistent']);
+  assert.deepEqual(modes.max, { reasoningEffort: 'max' });
+  assert.deepEqual(modes.ultra, {});
+  assert.deepEqual(modes.persistent, {});
+  assert.deepEqual(Object.keys(models[luna.id]!.variants!), fixed);
+
+  const cfg: Config = { provider: { aigis: { options: { apiKey: login.key, baseURL: baseUrl } } } };
+  await createOpenCodeV1Hooks().config!(cfg);
+  const legacy = cfg.provider!.aigis!.models![astra.id]!;
+  assert.ok('variants' in legacy);
+  const expected = Object.fromEntries(fixed.map((reasoningEffort) => [reasoningEffort, { reasoningEffort }]));
+  assert.deepEqual(legacy.variants, expected);
+
+  data.models = [{ ...astra, nativeProtocols: ['openai_chat'] }];
+  const other = await hooks.provider.models({}, { auth: { ...auth, metadata: { baseUrl, keyId: '3' } } });
+  assert.deepEqual(Object.keys(other[astra.id + '~2']!.variants!), fixed);
+  data.models = [{ ...astra, meta: { ...astra.meta, supportEfforts: ['low', 'high'] } }];
+  const limited = await hooks.provider.models({}, { auth });
+  assert.deepEqual(Object.keys(limited[astra.id]!.variants!), ['low', 'high']);
+});
+
 test('登录时额度服务暂不可用，缺 keyId 的两个账号仍隔离协议与窗口', async (t) => {
   const hooks = createMagpieHooks();
   const first = { ...auth, metadata: { baseUrl } };

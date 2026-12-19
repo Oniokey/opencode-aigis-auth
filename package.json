@@ -1,6 +1,6 @@
 {
   "name": "opencode-aigis-auth",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "神盾 Aigis for Magpie and OpenCode. Discover models, check balances and track plan usage.",
   "author": "onevent",
   "license": "Apache-2.0",
