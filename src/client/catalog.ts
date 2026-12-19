@@ -15,6 +15,11 @@ function isMeta(value: unknown): value is ModelMeta {
   );
 }
 
+export function isGeminiModel(id: string, family?: string | null) {
+  const name = id.split('/').at(-1)?.toLowerCase();
+  return family?.toLowerCase() === 'gemini' || name === 'gemini' || name?.startsWith('gemini-') === true;
+}
+
 export function parseCatalog(data: unknown): Model[] {
   if (!record(data) || data.object !== 'aigis.model_catalog' || !Array.isArray(data.models)) {
     throw new GatewayError('Aigis 模型目录格式无效');
@@ -24,16 +29,22 @@ export function parseCatalog(data: unknown): Model[] {
     if (!record(item) || typeof item.id !== 'string' || !item.id || !strings(item.protocols)) {
       throw new GatewayError('Aigis 模型信息格式无效');
     }
-    const [primary, ...rest] = knownProtocols(item.protocols);
+    const family = typeof item.family === 'string' ? item.family : null;
+    const nativeProtocols = strings(item.nativeProtocols) ? item.nativeProtocols : [];
+    // Magpie 会直通 also 中的协议。Gemini 只公布目录确认可达的原生路径。
+    const gemini = isGeminiModel(item.id, family);
+    if (gemini && !nativeProtocols.includes('gemini_generate')) continue;
+    const protocols = gemini ? item.protocols.filter((id) => id === 'gemini_generate') : item.protocols;
+    const [primary, ...rest] = knownProtocols(protocols);
     if (!primary || models.has(item.id)) continue;
     models.set(item.id, {
       id: item.id,
       primary,
       also: rest.map((p) => p.npm),
-      nativeProtocols: strings(item.nativeProtocols) ? item.nativeProtocols : [],
-      protocols: item.protocols,
+      nativeProtocols,
+      protocols,
       displayName: typeof item.displayName === 'string' ? item.displayName : item.id,
-      family: typeof item.family === 'string' ? item.family : null,
+      family,
       serviceTiers: strings(item.serviceTiers) ? item.serviceTiers : [],
       meta: isMeta(item.meta) ? item.meta : null,
     });

@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { Model as LegacyModel } from '@opencode-ai/sdk/v2';
 import { loginOf, sameAccount } from '../client/auth.js';
-import { discover, legacyModels } from '../client/catalog.js';
+import { discover, isGeminiModel, legacyModels } from '../client/catalog.js';
 import { GatewayError } from '../client/http.js';
 import { readQuota } from '../client/quota.js';
 import type { ApiAuth, Login, Quota } from '../shared/contracts.js';
 import { variants, type Model } from '../shared/protocols.js';
-import { inferenceFetch, normalizeBaseUrl, validateAddress } from '../shared/url.js';
+import { GEMINI_ONLY_HEADER, inferenceFetch, normalizeBaseUrl, validateAddress } from '../shared/url.js';
 import { mapQuotaToUsage } from './windows.js';
 import { createCardAction, resetUsage } from './reset-cards.js';
 
@@ -119,6 +119,15 @@ export function createMagpieHooks(cardActions = false) {
   const signature = (model: Model) =>
     JSON.stringify([model.id, model.primary.npm, model.also, supportsCodexModes(model), model.serviceTiers, model.meta]);
   return {
+    // Magpie 的手动协议覆盖优先于模型清单。用请求级标记交给 fetch 校验，无需读取请求体。
+    'chat.headers'(
+      { model }: { model: Pick<LegacyModel, 'providerID' | 'api' | 'family'> },
+      output: { headers: Record<string, string> },
+    ) {
+      if (model.providerID === 'aigis' && isGeminiModel(model.api.id, model.family)) {
+        output.headers[GEMINI_ONLY_HEADER] = '1';
+      }
+    },
     async config(config: { provider?: Record<string, unknown> }) {
       config.provider ??= {};
       config.provider.aigis = {

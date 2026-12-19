@@ -7,6 +7,7 @@ import type { Config } from '@opencode-ai/plugin';
 import entry from '../src/index.js';
 import { createMagpieHooks } from '../src/hosts/magpie.js';
 import { createOpenCodeV1Hooks } from '../src/hosts/opencode-v1.js';
+import { nativeModel } from '../src/hosts/opencode-v2.js';
 import { discover } from '../src/client/catalog.js';
 import { GatewayError } from '../src/client/http.js';
 import { sameAccount } from '../src/client/auth.js';
@@ -66,6 +67,90 @@ test('协议和元数据缺失、重复 ID、未知协议及跨账号同名冲�
   assert.equal(conflict['kimi-k2~2']?.capabilities.toolcall, false);
   data = { ...catalog, models: [] };
   assert.deepEqual(await hooks.provider.models({}, { auth }), {});
+});
+
+test('Gemini 只使用原生协议，Magpie 不提供备选协议，OpenCode 两版使用 Google SDK', async (t) => {
+  const hydrogen = {
+    ...catalog.models[0]!,
+    id: 'gemini-4-hydrogen',
+    family: null,
+    nativeProtocols: ['openai_chat', 'gemini_generate'],
+    protocols: ['openai_chat', 'gemini_generate', 'openai_responses', 'anthropic_messages', 'gemini_generate'],
+  };
+  const neon = { ...hydrogen, id: 'google/gemini-4-neon', family: 'google', meta: null };
+  const alias = { ...hydrogen, id: 'team/fast', family: 'Gemini' };
+  const data = { ...catalog, models: [hydrogen, neon, alias] };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data));
+  const hooks = createMagpieHooks();
+  const models = await hooks.provider.models({}, { auth });
+  for (const { id } of data.models) {
+    const model = models[id]!;
+    assert.deepEqual(model.api, { id, npm: '@ai-sdk/google', url: baseUrl + '/v1beta' });
+    assert.deepEqual(model.also, []);
+    assert.deepEqual(model.variants, {});
+  }
+  const cfg: Config = { provider: { aigis: { options: { apiKey: login.key, baseURL: baseUrl } } } };
+  await createOpenCodeV1Hooks().config!(cfg);
+  assert.deepEqual(cfg.provider!.aigis!.models![hydrogen.id]?.provider, {
+    npm: '@ai-sdk/google',
+    api: baseUrl + '/v1beta',
+  });
+  const v2 = nativeModel((await discover(login))[0]!, baseUrl);
+  assert.equal(v2.package, '@opencode/ai/providers/google');
+  assert.equal(v2.settings?.baseURL, baseUrl + '/v1beta');
+});
+
+test('隐藏没有可达原生路径的 Gemini，保留其他模型的协议顺序', async (t) => {
+  const mixed = {
+    ...catalog.models[0]!,
+    nativeProtocols: ['openai_chat', 'gemini_generate'],
+    protocols: ['openai_chat', 'gemini_generate'],
+  };
+  const data = {
+    ...catalog,
+    models: [
+      mixed,
+      { ...mixed, id: 'gemini-relay', nativeProtocols: ['openai_chat'] },
+      { ...mixed, id: 'gemini-legacy', nativeProtocols: undefined },
+      { ...mixed, id: 'gemini-chat', protocols: ['openai_chat'] },
+      { ...mixed, id: 'gemini-off', protocols: [] },
+    ],
+  };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(data));
+  const models = await createMagpieHooks().provider.models({}, { auth });
+  assert.deepEqual(Object.keys(models), [mixed.id]);
+  assert.equal(models[mixed.id]?.api.npm, '@ai-sdk/openai-compatible');
+  assert.equal(models[mixed.id]?.api.url, baseUrl + '/v1');
+  assert.deepEqual(models[mixed.id]?.also, ['@ai-sdk/google']);
+});
+
+test('Magpie 手动指定兼容协议时本地拒绝，原生请求不外发内部标记', async (t) => {
+  const hooks = createMagpieHooks();
+  const sent: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: URL, init: RequestInit) => {
+    const headers = new Headers(init.headers);
+    assert.deepEqual([...headers], [['x-goog-api-key', login.key]]);
+    sent.push(url.href);
+    return new Response('ok');
+  });
+  const { fetch, baseURL } = await hooks.auth.loader(async () => auth);
+  const api = { id: 'team/fast', npm: '@ai-sdk/google', url: baseUrl + '/v1beta' };
+  const model = { providerID: 'aigis', api, family: 'gemini' };
+  const headers = {};
+  hooks['chat.headers']({ model }, { headers });
+  for (const path of ['/chat/completions', '/responses', '/messages']) {
+    const blocked = await fetch(baseURL + path, { method: 'POST', headers });
+    assert.equal(blocked.status, 400);
+    assert.match(await blocked.text(), /自动/);
+  }
+  const response = await fetch(baseURL + '/models/team/fast:streamGenerateContent', { method: 'POST', headers });
+  assert.equal(response.status, 200);
+  assert.deepEqual(sent, [baseUrl + '/v1beta/models/team/fast:streamGenerateContent?alt=sse']);
+  for (const other of [{ ...model, providerID: 'other' }, { ...model, family: 'other' }]) {
+    const output = { headers: {} };
+    hooks['chat.headers']({ model: other }, output);
+    assert.deepEqual(output.headers, {});
+  }
 });
 
 test('Magpie 为原生 Responses 的 GPT-6.3 Astra 补齐 Codex 模式，OpenCode 只收到固定档位', async (t) => {

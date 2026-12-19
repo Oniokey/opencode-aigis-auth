@@ -1,5 +1,8 @@
 import type { Login } from './contracts.js';
 
+/** 只在 Magpie 的 chat.headers 和插件 fetch 之间传递。 */
+export const GEMINI_ONLY_HEADER = 'x-aigis-gemini-only';
+
 export function normalizeBaseUrl(raw: string): string {
   const url = URL.parse(raw.trim());
   if (
@@ -70,18 +73,26 @@ export function inferenceFetch(login: Login, magpie: boolean, send = fetch) {
   return async (input: RequestInfo | URL, init?: RequestInit) => {
     const source = input instanceof Request ? new Request(input, init) : undefined;
     const { url, header } = requestTarget(login.baseUrl, source?.url ?? String(input));
+    const headers = authHeaders(source?.headers ?? init?.headers, header, login.key);
+    if (magpie && headers.get(GEMINI_ONLY_HEADER) === '1' && header !== 'x-goog-api-key') {
+      return Response.json(
+        { error: { type: 'invalid_request_error', message: 'Gemini 仅支持原生协议，请将 Magpie 模型协议设为「自动」' } },
+        { status: 400 },
+      );
+    }
+    headers.delete(GEMINI_ONLY_HEADER);
     const options = {
       ...init,
       ...(source && { method: source.method, body: source.body, signal: source.signal, duplex: 'half' }),
-      headers: authHeaders(source?.headers ?? init?.headers, header, login.key),
+      headers,
       redirect: 'error' as const,
     };
     const res = await send(url, options);
     if (!magpie || (res.status !== 401 && !res.headers.has('x-magpie-sign-in'))) return res;
     // 推理 401 可能来自上游。只有网关自己的只读查询能确认 Key 状态。
-    const headers = new Headers(res.headers);
-    headers.delete('x-magpie-sign-in');
-    if (res.status === 401) headers.set('x-magpie-sign-in', 'kept');
-    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    const responseHeaders = new Headers(res.headers);
+    responseHeaders.delete('x-magpie-sign-in');
+    if (res.status === 401) responseHeaders.set('x-magpie-sign-in', 'kept');
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: responseHeaders });
   };
 }
