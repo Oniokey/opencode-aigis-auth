@@ -48,6 +48,46 @@ test('双入口分派，Magpie 密码框只问一次，metadata 仅含可公开�
   assert.ok('windows' in usage);
 });
 
+test('Magpie 声明远程压缩，保持 sealed 子任务能力关闭', async () => {
+  const hooks = createMagpieHooks();
+  const config: { provider: Record<string, unknown> } = { provider: {} };
+  await hooks.config(config);
+  const provider = config.provider.aigis as Record<string, unknown>;
+  assert.equal(provider.passthrough, true);
+  assert.equal(provider.compaction, true);
+  assert.equal(provider.seals, undefined);
+});
+
+test('Codex 远程压缩请求经 Magpie 原样交给 Aigis Responses', async (t) => {
+  const hooks = createMagpieHooks();
+  const body = JSON.stringify({
+    model: 'gpt-6-luna',
+    input: [
+      { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'keep this opaque' }] },
+      { type: 'compaction_trigger' },
+    ],
+  });
+  let seenUrl = '';
+  let seenBody = '';
+  let seenAuthorization = '';
+  t.mock.method(globalThis, 'fetch', async (url: URL, init: RequestInit) => {
+    seenUrl = url.href;
+    seenBody = typeof init.body === 'string' ? init.body : await new Response(init.body).text();
+    seenAuthorization = new Headers(init.headers).get('authorization') ?? '';
+    return new Response('ok', { status: 200 });
+  });
+  const { fetch, baseURL } = await hooks.auth.loader(async () => auth);
+  const response = await fetch(baseURL + '/responses', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body,
+  });
+  assert.equal(response.status, 200);
+  assert.equal(seenUrl, baseUrl + '/v1/responses');
+  assert.equal(seenBody, body);
+  assert.equal(seenAuthorization, 'Bearer ' + login.key);
+});
+
 test('协议和元数据缺失、重复 ID、未知协议及跨账号同名冲突', async (t) => {
   const hooks = createMagpieHooks();
   const first = catalog.models[0]!;

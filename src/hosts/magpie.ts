@@ -135,6 +135,10 @@ export function createMagpieHooks(cardActions = false) {
         npm: '@ai-sdk/openai-compatible',
         models: {},
         passthrough: true,
+        // Codex remote_compaction_v2 must reach Aigis so the upstream encrypted item
+        // can be returned unchanged. Sealed subagent tasks stay disabled until
+        // OAuth session affinity has been verified across the gateway pool.
+        compaction: true,
       };
     },
     auth: {
