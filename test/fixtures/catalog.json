@@ -1,5 +1,6 @@
 {
   "object": "aigis.model_catalog",
+  "maxConcurrency": 4,
   "models": [
     {
       "id": "kimi-k2",

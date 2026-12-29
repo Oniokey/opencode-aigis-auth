@@ -63,14 +63,23 @@ export async function legacyModels(login: Login, signal?: AbortSignal) {
   );
 }
 
-export async function discover(login: Login, signal?: AbortSignal, previous: Model[] = []): Promise<Model[]> {
+export async function discoverCatalog(login: Login, signal?: AbortSignal, previous: Model[] = []) {
   try {
-    return parseCatalog(await getJson(login, '/v1/agent-config/models', signal));
+    const data = await getJson(login, '/v1/agent-config/models', signal);
+    const models = parseCatalog(data);
+    const limit = record(data) ? data.maxConcurrency : undefined;
+    const maxConcurrency =
+      typeof limit === 'number' && Number.isSafeInteger(limit) && limit > 0 ? limit : undefined;
+    return { models, maxConcurrency };
   } catch (error) {
     if (!(error instanceof GatewayError) || error.status !== 404) throw error;
     const ids = await legacyModels(login, signal);
     if (ids.size && !previous.length)
       throw new GatewayError('请升级 Aigis 以发现模型协议，或使用门户生成的配置');
-    return previous.filter((model) => ids.has(model.id));
+    return { models: previous.filter((model) => ids.has(model.id)), maxConcurrency: undefined };
   }
+}
+
+export async function discover(login: Login, signal?: AbortSignal, previous: Model[] = []): Promise<Model[]> {
+  return (await discoverCatalog(login, signal, previous)).models;
 }

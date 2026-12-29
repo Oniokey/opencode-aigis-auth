@@ -88,6 +88,64 @@ test('Codex 远程压缩请求经 Magpie 原样交给 Aigis Responses', async (t
   assert.equal(seenAuthorization, 'Bearer ' + login.key);
 });
 
+test('Magpie 在目录刷新后读取账号并发，旧网关、错误和非法值不保留上次上限', async (t) => {
+  const hooks = createMagpieHooks();
+  let maxConcurrency: unknown = 3;
+  let status = 200;
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    if (url.endsWith('/v1/models')) return Response.json({ data: [{ id: 'kimi-k2' }] });
+    return Response.json({ ...catalog, maxConcurrency }, { status });
+  });
+  const refresh = () => hooks.provider.models({}, { auth });
+  assert.equal(hooks.auth.maxConcurrency, undefined);
+  for (const n of [3, 7, 2000, undefined, 0, -1, 1.5, '3', Number.MAX_SAFE_INTEGER + 1]) {
+    maxConcurrency = n;
+    assert.ok((await refresh())['kimi-k2']);
+    assert.equal(hooks.auth.maxConcurrency, n === 2000 ? 1000 : n === 3 || n === 7 ? n : undefined);
+  }
+  maxConcurrency = 5;
+  await refresh();
+  status = 404;
+  assert.ok((await refresh())['kimi-k2']);
+  assert.equal(hooks.auth.maxConcurrency, undefined);
+  status = 200;
+  await refresh();
+  status = 503;
+  await assert.rejects(refresh(), GatewayError);
+  assert.equal(hooks.auth.maxConcurrency, undefined);
+});
+
+test('Magpie 并发默认值要求所有账号一致，换 Key 按宿主槽位更新', async (t) => {
+  let slot = 'aigis';
+  let maxConcurrency: number | undefined = 4;
+  const mp = await entry.server({ magpie: { account: () => slot } });
+  const hooks = mp as ReturnType<typeof createMagpieHooks>;
+  const delayed = Promise.withResolvers<Response>();
+  t.mock.method(globalThis, 'fetch', async () =>
+    slot === 'aigis' && maxConcurrency === 4 ? delayed.promise : Response.json({ ...catalog, maxConcurrency }),
+  );
+  const refresh = (keyId: string) =>
+    hooks.provider.models({}, { auth: { ...auth, metadata: { baseUrl, keyId } } });
+  const first = refresh('2');
+  slot = 'aigis#2';
+  await refresh('3');
+  assert.equal(hooks.auth.maxConcurrency, undefined);
+  delayed.resolve(Response.json(catalog));
+  await first;
+  assert.equal(hooks.auth.maxConcurrency, 4);
+  maxConcurrency = 2;
+  await refresh('3');
+  assert.equal(hooks.auth.maxConcurrency, undefined);
+  slot = 'aigis';
+  await refresh('4');
+  assert.equal(hooks.auth.maxConcurrency, 2);
+  maxConcurrency = undefined;
+  await refresh('4');
+  assert.equal(hooks.auth.maxConcurrency, undefined);
+  await hooks.provider.models({}, {});
+  assert.equal(hooks.auth.maxConcurrency, undefined);
+});
+
 test('协议和元数据缺失、重复 ID、未知协议及跨账号同名冲突', async (t) => {
   const hooks = createMagpieHooks();
   const first = catalog.models[0]!;
@@ -262,14 +320,19 @@ test('同一账号更新协议后保留模型名，迟到清单不能覆盖新�
     call++;
     if (call === 1) return Response.json(catalog);
     if (call === 2) return delayed.promise;
-    return Response.json({ ...catalog, models: [{ ...catalog.models[0], protocols: ['anthropic_messages'] }] });
+    return Response.json({
+      ...catalog,
+      maxConcurrency: 6,
+      models: [{ ...catalog.models[0], protocols: ['anthropic_messages'] }],
+    });
   });
   await hooks.provider.models({}, { auth });
   const stale = hooks.provider.models({}, { auth });
   const updated = await hooks.provider.models({}, { auth });
   assert.equal(updated['kimi-k2']?.api.npm, '@ai-sdk/anthropic');
-  delayed.resolve(Response.json(catalog));
+  delayed.resolve(Response.json({ ...catalog, maxConcurrency: 2 }));
   await assert.rejects(stale, { name: 'AbortError' });
+  assert.equal(hooks.auth.maxConcurrency, 6);
 });
 
 test('仅明确的网关凭据失效会标记 expired，拒绝和暂时故障不会误清空目录', async (t) => {

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Model as LegacyModel } from '@opencode-ai/sdk/v2';
 import { loginOf, sameAccount } from '../client/auth.js';
-import { discover, isGeminiModel, legacyModels } from '../client/catalog.js';
+import { discoverCatalog, isGeminiModel, legacyModels } from '../client/catalog.js';
 import { GatewayError } from '../client/http.js';
 import { readQuota } from '../client/quota.js';
 import type { ApiAuth, Login, Quota } from '../shared/contracts.js';
@@ -112,7 +112,9 @@ async function authorize(inputs: Record<string, string>, options?: Options) {
   }
 }
 
-export function createMagpieHooks(cardActions = false) {
+export function createMagpieHooks(cardActions = false, account?: () => unknown) {
+  // Magpie 在各账号的 models 完成后只读一次 auth.maxConcurrency，逐账号执行同一默认值。
+  const limits = new Map<string, number | undefined>();
   // Magpie 按模型 ID 合并多账号。只有协议组合冲突时才分配独立的宿主名称。
   const catalogs = new Map<string, { models: Model[]; aliases: Map<string, string> }>();
   const pending = new Map<string, AbortController>();
@@ -143,6 +145,14 @@ export function createMagpieHooks(cardActions = false) {
     },
     auth: {
       provider: 'aigis',
+      get maxConcurrency() {
+        let common: number | undefined;
+        for (const limit of limits.values()) {
+          if (limit === undefined || (common !== undefined && common !== limit)) return undefined;
+          common = limit;
+        }
+        return common === undefined ? undefined : Math.min(common, 1000);
+      },
       same: sameAccount,
       ...(cardActions && { action: createCardAction() }),
       methods: [
@@ -195,20 +205,30 @@ export function createMagpieHooks(cardActions = false) {
       id: 'aigis',
       async models(_given: unknown, options: Options & { auth?: ApiAuth }) {
         const { auth, signal } = options;
-        if (!auth) return {};
+        if (!auth) {
+          for (const controller of pending.values()) controller.abort();
+          pending.clear();
+          limits.clear();
+          return {};
+        }
         const login = loginOf(auth);
         const key = catalogKey(login, auth.metadata?.keyId);
+        // 同一宿主槽位重新登录会替换旧上限；模型与额度仍按网关和 Key 隔离。
+        const ref = account?.();
+        const slot = typeof ref === 'string' && ref ? ref : key;
         const controller = new AbortController();
-        pending.get(key)?.abort();
-        pending.set(key, controller);
+        pending.get(slot)?.abort();
+        pending.set(slot, controller);
+        limits.set(slot, undefined);
         const until = signal ? AbortSignal.any([controller.signal, signal]) : controller.signal;
-        let models: Model[];
+        let catalog: Awaited<ReturnType<typeof discoverCatalog>>;
         try {
-          models = await discover(login, until, catalogs.get(key)?.models);
+          catalog = await discoverCatalog(login, until, catalogs.get(key)?.models);
           until.throwIfAborted();
         } finally {
-          if (pending.get(key) === controller) pending.delete(key);
+          if (pending.get(slot) === controller) pending.delete(slot);
         }
+        const { models, maxConcurrency } = catalog;
         // 只与其他账号当前目录比较。本账号改档位、改协议后仍可沿用原始 ID。
         const definitions = new Map<string, string>();
         for (const [owner, other] of catalogs) {
@@ -226,6 +246,7 @@ export function createMagpieHooks(cardActions = false) {
           return [id, magpieModel(model, login, id)] as const;
         });
         catalogs.set(key, { models, aliases });
+        limits.set(slot, maxConcurrency);
         return Object.fromEntries(entries);
       },
     },
